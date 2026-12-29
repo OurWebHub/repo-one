@@ -280,10 +280,12 @@ body {
   text-align: center;
 }
 
-.sign-off {
-  margin-bottom: 14vh;
-  font-size: clamp(1.7rem, 5vw, 2.3rem);
+.letter .sign-off {
+  margin-top: 2em;
+  color: var(--gold);
+  font-size: clamp(1.45rem, 4.4vw, 1.8rem);
   line-height: 1.6;
+  text-align: right;
 }
 
 .constellation {
