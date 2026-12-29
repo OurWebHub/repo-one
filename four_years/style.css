@@ -1,0 +1,460 @@
+:root {
+  --night: #0b2138;
+  --moonlight: #fff3d6;
+  --gold: #ffd98a;
+  --rose: #e8737f;
+  --hand: 'Caveat', 'Mallanna', cursive;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--night);
+}
+
+body {
+  overflow-x: clip;
+  color: var(--moonlight);
+  font-family: 'Tiro Telugu', Georgia, serif;
+}
+
+#sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#07172b 0%, #0d2b47 55%, #24506a 100%);
+}
+
+.sealed main {
+  display: none;
+}
+
+/* Opening: moon, trees and the sealed envelope */
+.opening {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 150px 20px 110px;
+  overflow: hidden;
+}
+
+.moon {
+  position: absolute;
+  top: -10px;
+  right: clamp(-50px, 9vw, 180px);
+  width: clamp(230px, 27vw, 350px);
+}
+
+.trees {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: clamp(170px, 24vw, 420px);
+  background: url("trees.svg") center bottom / cover no-repeat;
+  pointer-events: none;
+}
+
+.firefly {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffe58f;
+  box-shadow: 0 0 10px 4px rgba(255, 217, 110, 0.55);
+  opacity: 0;
+  animation: firefly 7s ease-in-out infinite;
+}
+
+@keyframes firefly {
+  30% { opacity: 0.95; }
+  55% { opacity: 0.2; transform: translate(26px, -22px); }
+  75% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(-14px, -40px); }
+}
+
+.envelope {
+  --w: min(330px, 78vw);
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 0.64);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 900px;
+  filter: drop-shadow(0 18px 26px rgba(2, 10, 20, 0.5));
+  animation: sway 5s ease-in-out infinite alternate;
+}
+
+@keyframes sway {
+  from { transform: translateY(-5px) rotate(-1.4deg); }
+  to { transform: translateY(5px) rotate(1.4deg); }
+}
+
+.envelope:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 12px;
+  border-radius: 8px;
+}
+
+.envelope span {
+  position: absolute;
+  inset: 0;
+}
+
+.envelope-back {
+  border-radius: 8px;
+  background: #c98a78;
+}
+
+.envelope .envelope-letter {
+  inset: 7% 6% 6%;
+  border-radius: 4px;
+  background: repeating-linear-gradient(#fffaf0 0 21px, #ecd9c4 21px 22px);
+  transition: transform 0.9s 0.55s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.envelope-front {
+  border-radius: 8px;
+  background: linear-gradient(#f3cdb6, #eab79e);
+  clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+}
+
+.envelope .envelope-flap {
+  bottom: auto;
+  height: 64%;
+  background: linear-gradient(#fbe0cd, #f0c3aa);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top;
+  transition: transform 0.6s ease-in;
+}
+
+.envelope .envelope-seal {
+  inset: 62% auto auto 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px;
+  display: grid;
+  place-items: center;
+  border-radius: 48% 52% 50% 50%;
+  background: radial-gradient(circle at 35% 30%, #e25a68, #a92b43);
+  box-shadow: inset 0 0 0 5px rgba(120, 20, 45, 0.35), 0 3px 6px rgba(80, 20, 30, 0.4);
+  color: #ffd9d2;
+  font-size: 25px;
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.opened .envelope {
+  animation: none;
+}
+
+.opened .envelope-seal {
+  opacity: 0;
+  transform: scale(1.5);
+}
+
+.opened .envelope-flap {
+  z-index: -1;
+  transform: rotateX(180deg);
+  transition: transform 0.6s ease-in, z-index 0s 0.3s;
+}
+
+.opened .envelope .envelope-letter {
+  transform: translateY(-58%);
+}
+
+.envelope-hint {
+  font-family: var(--hand);
+  font-size: 1.8rem;
+  text-shadow: 0 2px 10px #07172b;
+  transition: opacity 0.3s;
+}
+
+.opened .envelope-hint {
+  opacity: 0;
+}
+
+/* The letter */
+.letter {
+  width: min(620px, 100%);
+  margin: auto;
+  padding: 16vh 26px 10vh;
+}
+
+.letter h1 {
+  margin-bottom: 15vh;
+  color: var(--gold);
+  font-size: clamp(2.6rem, 9vw, 4.4rem);
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.letter p {
+  margin-bottom: 20vh;
+  font-size: clamp(1.25rem, 3.6vw, 1.5rem);
+  line-height: 1.85;
+  text-shadow: 0 1px 12px #07172b;
+  text-wrap: pretty;
+}
+
+/* Words are wrapped by script.js, never single letters, so Telugu stays joined */
+.word {
+  opacity: 0.08;
+  transition: opacity 0.9s, text-shadow 1.6s;
+  transition-delay: calc(var(--i) * 55ms);
+  text-shadow: 0 0 18px var(--gold);
+}
+
+.lit .word {
+  opacity: 1;
+  text-shadow: 0 1px 12px #07172b;
+}
+
+.memory-star {
+  display: block;
+  margin: -4vh auto 16vh;
+  padding: 10px 18px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-family: var(--hand);
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.memory-star:nth-of-type(odd) {
+  translate: -22% 0;
+}
+
+.memory-star:nth-of-type(even) {
+  translate: 22% 0;
+}
+
+.memory-star::before,
+.constellation a::before {
+  content: "";
+  display: block;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 4px;
+  background:
+    radial-gradient(circle, #fff 0 7%, transparent 9%),
+    radial-gradient(ellipse 5% 50%, #fff3d6, transparent),
+    radial-gradient(ellipse 50% 5%, #fff3d6, transparent),
+    radial-gradient(circle, rgba(255, 217, 138, 0.75), transparent 60%);
+  animation: pulse 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  from { transform: scale(0.85); }
+  to { transform: scale(1.15); }
+}
+
+.memory-star:hover,
+.constellation a:hover {
+  color: #fff;
+}
+
+.memory-star:focus-visible,
+.constellation a:focus-visible,
+.photo button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+/* The heart itself is drawn on the canvas */
+.finale {
+  height: 300vh;
+}
+
+.heart-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: grid;
+  place-items: center;
+}
+
+.heart-name {
+  padding-bottom: 5vh;
+  color: var(--gold);
+  font-size: clamp(2.4rem, 9vw, 4.6rem);
+  line-height: 1.4;
+  text-shadow: 0 0 26px rgba(255, 217, 138, 0.6);
+}
+
+.ending {
+  position: relative;
+  padding: 6vh 20px clamp(210px, 28vw, 470px);
+  text-align: center;
+}
+
+.sign-off {
+  margin-bottom: 14vh;
+  font-size: clamp(1.7rem, 5vw, 2.3rem);
+  line-height: 1.6;
+}
+
+.constellation {
+  position: relative;
+  max-width: 940px;
+  height: 250px;
+  margin: auto;
+}
+
+.constellation svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.constellation .narrow {
+  display: none;
+}
+
+.constellation polyline {
+  fill: none;
+  stroke: rgba(255, 243, 214, 0.4);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.constellation a {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 150px;
+  margin: -29px 0 0 -75px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--moonlight);
+  font-family: var(--hand);
+  font-size: 1.5rem;
+  line-height: 1.1;
+  text-decoration: none;
+}
+
+.constellation a::before {
+  flex: none;
+  margin: 0;
+}
+
+/* Labels sit on the outer side of each bend, clear of the lines */
+.constellation a:nth-of-type(even) {
+  flex-direction: column-reverse;
+  margin-top: 0;
+  translate: 0 calc(29px - 100%);
+}
+
+/* Photo opened from a star */
+.photo {
+  width: min(500px, calc(100vw - 36px));
+  max-height: calc(100svh - 24px);
+  margin: auto;
+  padding: 16px 16px 20px;
+  border: 0;
+  border-radius: 5px;
+  background: #fffcf5;
+  color: #57293a;
+  text-align: center;
+  box-shadow: 0 0 90px rgba(255, 217, 138, 0.45);
+  rotate: -1.5deg;
+}
+
+.photo[open] {
+  animation: photo-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+@keyframes photo-in {
+  from { opacity: 0; transform: scale(0.3); }
+}
+
+.photo::backdrop {
+  background: rgba(4, 14, 26, 0.78);
+}
+
+.photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 60svh;
+  margin: auto;
+}
+
+.photo-caption {
+  margin-top: 12px;
+  font-family: var(--hand);
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+.photo-date {
+  margin: 2px 0 12px;
+  color: #96505f;
+}
+
+.photo button {
+  padding: 9px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #57293a;
+  color: #fff6e6;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .constellation {
+    max-width: 360px;
+    height: 620px;
+  }
+
+  .constellation .wide {
+    display: none;
+  }
+
+  .constellation .narrow {
+    display: block;
+  }
+
+  .constellation a {
+    left: var(--nx);
+    top: var(--ny);
+    flex-direction: row-reverse;
+    width: 160px;
+    margin-left: -131px;
+    text-align: right;
+  }
+
+  .constellation a:nth-of-type(even) {
+    flex-direction: row;
+    margin: -29px 0 0 -29px;
+    translate: none;
+    text-align: left;
+  }
+
+  .trees {
+    background-position: left bottom;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
