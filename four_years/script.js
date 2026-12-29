@@ -33,7 +33,7 @@ document.querySelectorAll(".trees").forEach((trees) => {
   }
 });
 
-/* ---------- Words glow in, one paragraph at a time ---------- */
+/* ---------- Words glow in, one paragraph after another ---------- */
 
 const paragraphs = [...document.querySelectorAll(".letter p")];
 
@@ -58,11 +58,20 @@ paragraphs.forEach((paragraph) => {
   });
 });
 
+const WORD_DELAY = 55; // milliseconds, as in style.css
 let litParagraphs = 0;
+let glowEndsAt = 0;
 
 function lightUpTo(count) {
   if (count <= litParagraphs) return;
-  paragraphs.slice(litParagraphs, count).forEach((paragraph) => paragraph.classList.add("lit"));
+  const now = performance.now();
+  paragraphs.slice(litParagraphs, count).forEach((paragraph) => {
+    // Wait for the paragraph above to finish, so the letter reads top to bottom.
+    const startsAt = Math.max(now, glowEndsAt);
+    paragraph.style.setProperty("--wait", `${Math.round(startsAt - now)}ms`);
+    paragraph.classList.add("lit");
+    glowEndsAt = startsAt + paragraph.querySelectorAll(".word").length * WORD_DELAY;
+  });
   litParagraphs = count;
 }
 
@@ -75,25 +84,6 @@ const paragraphWatcher = new IntersectionObserver(
   { rootMargin: "0px 0px -22% 0px" },
 );
 paragraphs.forEach((paragraph) => paragraphWatcher.observe(paragraph));
-
-/* ---------- Photos inside stars ---------- */
-
-const photo = document.querySelector("#photo");
-
-document.querySelectorAll(".memory-star").forEach((star) => {
-  star.addEventListener("click", () => {
-    const image = document.querySelector("#photoImage");
-    image.src = star.dataset.image;
-    image.alt = star.dataset.caption;
-    document.querySelector("#photoCaption").textContent = star.dataset.caption;
-    document.querySelector("#photoDate").textContent = star.dataset.date;
-    photo.showModal();
-  });
-});
-
-photo.addEventListener("click", (event) => {
-  if (event.target === photo) photo.close();
-});
 
 /* ---------- The sky, and the heart its stars become ---------- */
 
@@ -249,6 +239,9 @@ function drawSky(milliseconds) {
     context.stroke();
   }
 
+  // On narrow screens the stars sit behind the words, so keep them faint until they gather.
+  const strength = width > 1000 ? 1 : 0.35 + 0.65 * gather;
+
   points.forEach((point, index) => {
     // Light them in a mixed-up order so the heart stays a surprise.
     if ((index * 7) % HEART_STARS >= litCount) return;
@@ -257,8 +250,8 @@ function drawSky(milliseconds) {
     const age = calm ? 9 : time - star.litAt;
     const flare = Math.max(0, 1 - age / 1.4);
     const pulse = calm ? 1 : 0.88 + 0.12 * Math.sin(time * 1.8 + index);
-    drawGlow(point.x, point.y, (13 + flare * 34) * pulse, 0.9 * clamp(age / 0.25));
-    context.fillStyle = "#fffaf0";
+    drawGlow(point.x, point.y, (13 + flare * 34) * pulse, 0.9 * strength * clamp(age / 0.25));
+    context.fillStyle = `rgba(255, 250, 240, ${strength})`;
     context.beginPath();
     context.arc(point.x, point.y, 2.2 + flare * 2, 0, Math.PI * 2);
     context.fill();
