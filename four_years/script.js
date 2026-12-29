@@ -161,6 +161,158 @@ function buildSky() {
   });
 }
 
+/* ---------- The photo inside the heart, and the dust it is made of ---------- */
+
+// The part of photo.webp shown in the heart, as fractions of its width and
+// height, chosen so that both faces sit in the two halves of the heart. It ends
+// just below the photo: the tip of the heart is filled with PHOTO_SHADE instead.
+const PHOTO_CROP = { x: 0, y: 0.08, width: 0.738, height: 1 };
+const PHOTO_SHADE = "#1a1417";
+const DUST_COLUMNS = 84;
+const DUST_TINTS = 5; // from the photo's own colour to starlight gold
+
+const heartTop = Math.min(...heart.map((point) => point.y));
+const heartHeight = Math.max(...heart.map((point) => point.y)) - heartTop;
+const DUST_ROWS = Math.round((DUST_COLUMNS * heartHeight) / 32);
+
+const photo = new Image();
+const photoLayer = document.createElement("canvas");
+const dustMask = document.createElement("canvas");
+const dustColours = document.createElement("canvas");
+let dust = [];
+let shownPhoto = 0; // follows the scroll a little late, so the dust drifts
+let lastTime = 0;
+
+function traceHeart(target, scale, left, top) {
+  target.beginPath();
+  heart.forEach((point) => target.lineTo(left + point.x * scale, top + point.y * scale));
+  target.closePath();
+}
+
+function drawPhotoInto(target, x, y, drawWidth, drawHeight) {
+  target.fillStyle = PHOTO_SHADE;
+  target.fillRect(x, y, drawWidth, drawHeight);
+  target.drawImage(
+    photo,
+    PHOTO_CROP.x * photo.naturalWidth, PHOTO_CROP.y * photo.naturalHeight,
+    PHOTO_CROP.width * photo.naturalWidth, PHOTO_CROP.height * photo.naturalHeight,
+    x, y, drawWidth, drawHeight,
+  );
+}
+
+function buildDust() {
+  dustMask.width = DUST_COLUMNS;
+  dustMask.height = DUST_ROWS;
+
+  // One pixel per grain, repeated once for every tint.
+  dustColours.width = DUST_COLUMNS;
+  dustColours.height = DUST_ROWS * DUST_TINTS;
+  const colours = dustColours.getContext("2d");
+  for (let tint = 0; tint < DUST_TINTS; tint += 1) {
+    drawPhotoInto(colours, 0, tint * DUST_ROWS, DUST_COLUMNS, DUST_ROWS);
+    colours.fillStyle = `rgba(255, 226, 165, ${(tint / (DUST_TINTS - 1)) * 0.9})`;
+    colours.fillRect(0, tint * DUST_ROWS, DUST_COLUMNS, DUST_ROWS);
+  }
+
+  const random = randomFrom(414);
+  traceHeart(colours, 1, 0, 0);
+  dust = Array.from({ length: DUST_COLUMNS * DUST_ROWS }, (_, index) => {
+    const column = index % DUST_COLUMNS;
+    const row = Math.floor(index / DUST_COLUMNS);
+    const x = ((column + 0.5) / DUST_COLUMNS) * 32 - 16;
+    const y = heartTop + ((row + 0.5) / DUST_ROWS) * heartHeight;
+    const nearest = heart
+      .map((point, star) => ({ star, distance: Math.hypot(point.x - x, point.y - y) }))
+      .sort((a, b) => a.distance - b.distance);
+    return {
+      column,
+      row,
+      x,
+      y,
+      inside: colours.isPointInPath(x, y),
+      star: nearest[Math.floor(random() * 4)].star,
+      // Grains by the edge leave first, the middle of the photo last.
+      delay: 0.5 * (0.55 * random() + 0.45 * Math.min(1, nearest[0].distance / 8)),
+      sway: (random() - 0.5) * 7,
+      phase: random() * Math.PI * 2,
+      size: 0.35 + random() * 0.5,
+    };
+  });
+}
+
+// `gone` runs from 0 (the whole photo) to 1 (every grain is back in its star).
+function drawPhoto(gone, points, scale, left, top, time) {
+  const ratio = canvas.width / width;
+  const boxWidth = 32 * scale;
+  const boxHeight = heartHeight * scale;
+  const layer = photoLayer.getContext("2d");
+  photoLayer.width = Math.ceil(boxWidth * ratio);
+  photoLayer.height = Math.ceil(boxHeight * ratio);
+  layer.scale(ratio, ratio);
+  traceHeart(layer, scale, boxWidth / 2, -heartTop * scale);
+  layer.clip();
+  drawPhotoInto(layer, 0, 0, boxWidth, boxHeight);
+
+  // A little night around the edge settles the photo into the sky.
+  const edge = layer.createRadialGradient(
+    boxWidth / 2, boxHeight * 0.42, boxWidth * 0.25, boxWidth / 2, boxHeight * 0.42, boxWidth * 0.62);
+  edge.addColorStop(0, "rgba(11, 33, 56, 0)");
+  edge.addColorStop(1, "rgba(11, 33, 56, 0.55)");
+  layer.fillStyle = edge;
+  layer.fillRect(0, 0, boxWidth, boxHeight);
+
+  const boxLeft = left - boxWidth / 2;
+  const boxTop = top + heartTop * scale;
+
+  if (calm) {
+    context.globalAlpha = 1 - gone;
+    context.drawImage(photoLayer, boxLeft, boxTop, boxWidth, boxHeight);
+    context.globalAlpha = 1;
+    return;
+  }
+
+  const travelOf = (grain) => clamp((gone - grain.delay) / 0.5);
+
+  if (gone > 0) {
+    const maskContext = dustMask.getContext("2d");
+    const mask = maskContext.createImageData(DUST_COLUMNS, DUST_ROWS);
+    dust.forEach((grain, index) => {
+      mask.data[index * 4 + 3] = 255 * (1 - ease(clamp(travelOf(grain) / 0.22)));
+    });
+    maskContext.putImageData(mask, 0, 0);
+    layer.globalCompositeOperation = "destination-in";
+    layer.drawImage(dustMask, 0, 0, boxWidth, boxHeight);
+  }
+  context.drawImage(photoLayer, boxLeft, boxTop, boxWidth, boxHeight);
+  if (gone === 0) return;
+
+  const cell = boxWidth / DUST_COLUMNS;
+  dust.forEach((grain) => {
+    const travel = travelOf(grain);
+    if (!grain.inside || travel <= 0 || travel >= 1) return;
+    const star = points[grain.star];
+    const along = travel * travel * (1.6 - 0.6 * travel);
+    const drift = Math.sin(travel * Math.PI) * scale;
+    const x = left + grain.x * scale;
+    const y = top + grain.y * scale;
+    const size = cell * grain.size * (1 - 0.65 * travel);
+    context.globalAlpha = clamp(travel / 0.12) * clamp((1 - travel) / 0.2);
+    context.drawImage(
+      dustColours,
+      grain.column, grain.row + DUST_ROWS * Math.round(travel * (DUST_TINTS - 1)), 1, 1,
+      x + (star.x - x) * along + Math.cos(grain.phase + time * 0.7) * drift * 0.8 + grain.sway * drift * 0.35 - size / 2,
+      y + (star.y - y) * along + Math.sin(grain.phase + time * 0.9) * drift * 0.8 - drift * 1.2 - size / 2,
+      size, size,
+    );
+  });
+  context.globalAlpha = 1;
+}
+
+photo.addEventListener("load", buildDust);
+photo.src = "photo.webp";
+
+/* ---------- Drawing it all ---------- */
+
 function drawGlow(x, y, radius, alpha) {
   const glow = context.createRadialGradient(x, y, 0, x, y, radius);
   glow.addColorStop(0, `rgba(255, 240, 200, ${alpha})`);
@@ -204,25 +356,36 @@ function drawSky(milliseconds) {
   });
   if (!calm) drawShootingStar(time);
 
-  // 0 to 1 while scrolling through the finale: gather, join up, then the name.
+  // 0 to 1 while scrolling through the finale: gather, join up, photo, then the name.
   let progress = 0;
   if (!root.classList.contains("sealed")) {
     const box = finale.getBoundingClientRect();
-    progress = clamp((height * 0.35 - box.top) / (box.height - height * 0.9));
+    progress = clamp((height * 0.35 - box.top) / (box.height - height * 1.1));
     if (box.top < height * 0.5) lightUpTo(paragraphs.length);
   }
-  const gather = calm ? Number(progress > 0) : ease(clamp(progress / 0.45));
-  const join = clamp((progress - 0.45) / 0.35);
-  heartName.style.opacity = ease(clamp((progress - 0.78) / 0.14));
+  const gather = calm ? Number(progress > 0) : ease(clamp(progress / 0.32));
+  const join = clamp((progress - 0.32) / 0.26);
+  const photoTarget = clamp((progress - 0.48) / 0.46);
+  shownPhoto += (photoTarget - shownPhoto) * (calm ? 1 : 1 - Math.exp((lastTime - time) * 5));
+  if (Math.abs(photoTarget - shownPhoto) < 0.002) shownPhoto = photoTarget;
+  lastTime = time;
+  heartName.style.opacity = ease(clamp((shownPhoto - 0.8) / 0.2));
 
-  const scale = Math.min(width * 0.43, height * 0.38) / 16;
+  // The heart with the words below it, centred together on the screen.
+  const scale = Math.min((width * 0.43) / 16, (height * 0.7) / heartHeight);
+  const heartY = (height * 0.86 - heartHeight * scale) / 2 - heartTop * scale;
+  heartName.style.top = `${heartY + (heartTop + heartHeight) * scale + height * 0.025}px`;
   const stageTop = progress > 0 ? Math.min(0, heartStage.getBoundingClientRect().top) : 0;
   const litCount = Math.round((HEART_STARS * litParagraphs) / paragraphs.length);
 
   const points = letterStars.map((star, index) => ({
     x: star.x * width * (1 - gather) + (width / 2 + heart[index].x * scale) * gather,
-    y: star.y * height * (1 - gather) + (height / 2 + heart[index].y * scale) * gather + stageTop,
+    y: star.y * height * (1 - gather) + (heartY + heart[index].y * scale) * gather + stageTop,
   }));
+
+  if (shownPhoto > 0 && dust.length && stageTop > -height) {
+    drawPhoto(1 - shownPhoto, points, scale, width / 2, heartY + stageTop, time);
+  }
 
   if (join > 0) {
     const reach = join * HEART_STARS;

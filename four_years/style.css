@@ -251,7 +251,7 @@ body {
 
 /* The heart itself is drawn on the canvas */
 .finale {
-  height: 300vh;
+  height: 420vh;
 }
 
 .heart-stage {
@@ -264,9 +264,9 @@ body {
 }
 
 .heart-name {
-  /* Narrower than the heart, so longer words wrap inside it */
-  max-width: min(64vw, 56vh);
-  padding-top: 3vh;
+  /* script.js sets the top, just below the heart */
+  position: absolute;
+  inset: 45% 0 auto;
   color: var(--gold);
   font-size: min(9vw, 8vh);
   line-height: 1.25;
