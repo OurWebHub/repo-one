@@ -379,6 +379,7 @@
   <script>
     // To add a memory, add one line at the end (oldest first).
     // For an upright photo, also add tall: true so less of it is cropped.
+    // If heads get cut off, add focus: "25%" (0% shows the top, 100% the bottom).
     // Each month can be linked to, e.g. memories.html#october-2025
     const memories = [
       { image: "images/three_years_images/web/28-12-2022.webp", caption: "Moodiiiii", date: "December 2022", tall: true },
@@ -414,6 +415,12 @@
       { image: "images/memories_2026/apr.webp", caption: "Project Hail Movies", date: "April 2026" },
       { image: "images/memories_2026/may.webp", caption: "Project Hail Bdayyy", date: "May 2026" },
       { image: "images/memories_2026/jun.webp", caption: "Thank you buddissss", date: "June 2026", tall: true },
+      { image: "images/memories_2026/jul_26.webp", caption: "Paruvu girl is oppice girl", date: "July 2026" },
+      { image: "images/memories_2026/aug_26.webp", caption: "Niru buddu bdayyy", date: "August 2026" },
+      { image: "images/memories_2026/sep_26.webp", caption: "Vinayaka Chavithi", date: "September 2026" },
+      { image: "images/memories_2026/oct_26.webp", caption: "Far from home", date: "October 2026" },
+      { image: "images/memories_2026/nov_26.webp", caption: "Deepavali at home!", date: "November 2026", tall: true, focus: "25%" },
+      { image: "images/memories_2026/dec_26.webp", caption: "Keralam poyinam", date: "December 2026" },
     ];
 
     const timeline = document.querySelector("#timeline");
@@ -428,7 +435,7 @@
       return element;
     }
 
-    memories.forEach(({ image, caption, date, tall }) => {
+    memories.forEach(({ image, caption, date, tall, focus }) => {
       const year = date.split(" ").pop();
 
       if (!albums[year]) {
@@ -448,6 +455,7 @@
       photo.loading = "lazy";
       photo.alt = caption;
       photo.src = image;
+      if (focus) photo.style.objectPosition = `center ${focus}`;
       card.appendChild(photo);
 
       const info = addElement(card, "div", "memory-info");
